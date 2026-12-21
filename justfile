@@ -8,6 +8,9 @@ build_release:
 test:
     odin test src/dmg --all-packages --collection:dmg=./src/dmg
 
-run:
+check:
+    odin check src/dmg --collection:dmg=./src/dmg
+
+run: build
     clear
     bin/dmg
