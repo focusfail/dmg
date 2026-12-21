@@ -1,6 +1,6 @@
 
 build:
-    odin build src/dmg -out:bin/dmg -debug -sanitize:address --collection:dmg=./src/dmg
+    odin build src/dmg -out:bin/dmg -debug -sanitize:address --collection:dmg=./src/dmg -define:INTERCEPT=true
 
 build_release:
     odin build src/dmg -out:bin/dmg -o:speed --collection:dmg=./src/dmg
