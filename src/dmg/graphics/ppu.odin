@@ -1,9 +1,6 @@
-package ppu
-
+package graphics
 
 PPU :: struct {
-	vram: [0x2000]u8,
-	oam:  [0x00A0]u8,
 	lcdc: u8,
 	stat: u8,
 	scy:  u8,
