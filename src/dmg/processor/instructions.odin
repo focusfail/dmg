@@ -1,6 +1,6 @@
-package cpu
+package processor
 
-import "dmg:mmu"
+import "dmg:memory"
 
 nop :: proc() -> int {
 	return 4
@@ -12,39 +12,39 @@ halt :: proc(cpu: ^CPU) -> int {
 	return 4
 }
 
-ld_r_n :: proc(cpu: ^CPU, bus: ^mmu.MMU, dst: R) -> int {
+ld_r_n :: proc(cpu: ^CPU, bus: ^memory.Bus, dst: R) -> int {
 	val := fetch8(cpu, bus)
 	write_r(cpu, bus, dst, val)
 
 	return 12 if dst == .HL else 8
 }
 
-ld_r_r :: proc(cpu: ^CPU, bus: ^mmu.MMU, dst, src: R) -> int {
+ld_r_r :: proc(cpu: ^CPU, bus: ^memory.Bus, dst, src: R) -> int {
 	val := read_r(cpu, bus, src)
 	write_r(cpu, bus, dst, val)
 
 	return 8 if dst == .HL || src == .HL else 4
 }
 
-ld_rr_nn :: proc(cpu: ^CPU, bus: ^mmu.MMU, dst: RR) -> int {
+ld_rr_nn :: proc(cpu: ^CPU, bus: ^memory.Bus, dst: RR) -> int {
 	val := fetch16(cpu, bus)
 	write_rr(cpu, dst, val)
 	return 12
 }
 
-inc_rr :: proc(cpu: ^CPU, bus: ^mmu.MMU, dst: RR) -> int {
+inc_rr :: proc(cpu: ^CPU, bus: ^memory.Bus, dst: RR) -> int {
 	val := read_rr(cpu, dst)
 	write_rr(cpu, dst, val + 1)
 	return 8
 }
 
-dec_rr :: proc(cpu: ^CPU, bus: ^mmu.MMU, dst: RR) -> int {
+dec_rr :: proc(cpu: ^CPU, bus: ^memory.Bus, dst: RR) -> int {
 	val := read_rr(cpu, dst)
 	write_rr(cpu, dst, val - 1)
 	return 8
 }
 
-inc_r :: proc(cpu: ^CPU, bus: ^mmu.MMU, dst: R) -> int {
+inc_r :: proc(cpu: ^CPU, bus: ^memory.Bus, dst: R) -> int {
 	val := read_r(cpu, bus, dst)
 	result := val + 1
 
@@ -58,7 +58,7 @@ inc_r :: proc(cpu: ^CPU, bus: ^mmu.MMU, dst: R) -> int {
 	return 12 if dst == .HL else 4
 }
 
-dec_r :: proc(cpu: ^CPU, bus: ^mmu.MMU, dst: R) -> int {
+dec_r :: proc(cpu: ^CPU, bus: ^memory.Bus, dst: R) -> int {
 	val := read_r(cpu, bus, dst)
 	result := val - 1
 
@@ -73,28 +73,28 @@ dec_r :: proc(cpu: ^CPU, bus: ^mmu.MMU, dst: R) -> int {
 	return 12 if dst == .HL else 4
 }
 
-ld_indirect_a :: proc(cpu: ^CPU, bus: ^mmu.MMU, dst: RR_Indirect) -> int {
-	mmu.write(bus, indirect_addr(cpu, dst), cpu.a)
+ld_indirect_a :: proc(cpu: ^CPU, bus: ^memory.Bus, dst: RR_Indirect) -> int {
+	memory.write(bus, indirect_addr(cpu, dst), cpu.a)
 	indirect_finish(cpu, dst)
 
 	return 8
 }
 
-ld_a_indirect :: proc(cpu: ^CPU, bus: ^mmu.MMU, src: RR_Indirect) -> int {
-	cpu.a = mmu.read(bus, indirect_addr(cpu, src))
+ld_a_indirect :: proc(cpu: ^CPU, bus: ^memory.Bus, src: RR_Indirect) -> int {
+	cpu.a = memory.read(bus, indirect_addr(cpu, src))
 	indirect_finish(cpu, src)
 
 	return 8
 }
 
-ld_nn_sp :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
+ld_nn_sp :: proc(cpu: ^CPU, bus: ^memory.Bus) -> int {
 	addr := fetch16(cpu, bus)
-	mmu.write(bus, addr + 0, u8(cpu.sp & 0xff)) // lo bits 
-	mmu.write(bus, addr + 1, u8(cpu.sp >> 8)) // hi bits
+	memory.write(bus, addr + 0, u8(cpu.sp & 0xff)) // lo bits 
+	memory.write(bus, addr + 1, u8(cpu.sp >> 8)) // hi bits
 	return 20
 }
 
-add_hl_rr :: proc(cpu: ^CPU, bus: ^mmu.MMU, src: RR) -> int {
+add_hl_rr :: proc(cpu: ^CPU, bus: ^memory.Bus, src: RR) -> int {
 	a := u32(cpu.hl)
 	b := u32(read_rr(cpu, src))
 	result := a + b
@@ -114,19 +114,19 @@ add_hl_rr :: proc(cpu: ^CPU, bus: ^mmu.MMU, src: RR) -> int {
 	return 8
 }
 
-add_sp_n :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
+add_sp_n :: proc(cpu: ^CPU, bus: ^memory.Bus) -> int {
 	cpu.sp = add_sp_offset(cpu, fetch8(cpu, bus))
 	return 16
 }
 
-jr_d :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
+jr_d :: proc(cpu: ^CPU, bus: ^memory.Bus) -> int {
 	d := i8(fetch8(cpu, bus))
 	cpu.pc = u16(i32(cpu.pc) + i32(d))
 
 	return 12
 }
 
-jr_cc_d :: proc(cpu: ^CPU, bus: ^mmu.MMU, cc: CC) -> int {
+jr_cc_d :: proc(cpu: ^CPU, bus: ^memory.Bus, cc: CC) -> int {
 	d := i8(fetch8(cpu, bus))
 
 	if !test_cc(cpu, cc) do return 8
@@ -195,7 +195,6 @@ daa :: proc(cpu: ^CPU) -> int {
 		}
 
 		cpu.a -= adjustment
-		if cpu.a == 0 do cpu.f |= {.Zero}
 	} else {
 		if .Half_Carry in cpu.f || (cpu.a & 0xf) > 0x9 {
 			adjustment += 0x6
@@ -206,10 +205,10 @@ daa :: proc(cpu: ^CPU) -> int {
 		}
 
 		cpu.a += adjustment
-		if cpu.a == 0 do cpu.f |= {.Zero}
 	}
 
-	cpu.f -= {.Half_Carry}
+	cpu.f -= {.Half_Carry, .Zero}
+	if cpu.a == 0 do cpu.f |= {.Zero}
 
 	return 4
 }
@@ -236,27 +235,27 @@ ccf :: proc(cpu: ^CPU) -> int {
 	return 4
 }
 
-alu_r :: proc(cpu: ^CPU, bus: ^mmu.MMU, op: ALU_Op, reg: R) -> int {
+alu_r :: proc(cpu: ^CPU, bus: ^memory.Bus, op: ALU_Op, reg: R) -> int {
 	val := read_r(cpu, bus, reg)
 	alu_execute(cpu, op, val)
 
 	return 8 if reg == .HL else 4
 }
 
-alu_n :: proc(cpu: ^CPU, bus: ^mmu.MMU, op: ALU_Op) -> int {
+alu_n :: proc(cpu: ^CPU, bus: ^memory.Bus, op: ALU_Op) -> int {
 	val := fetch8(cpu, bus)
 	alu_execute(cpu, op, val)
 
 	return 8
 }
 
-ret :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
+ret :: proc(cpu: ^CPU, bus: ^memory.Bus) -> int {
 	val := stack_pop16(cpu, bus)
 	cpu.pc = val
 	return 16
 }
 
-ret_cc :: proc(cpu: ^CPU, bus: ^mmu.MMU, cc: CC) -> int {
+ret_cc :: proc(cpu: ^CPU, bus: ^memory.Bus, cc: CC) -> int {
 	if !test_cc(cpu, cc) do return 8
 
 	val := stack_pop16(cpu, bus)
@@ -265,7 +264,7 @@ ret_cc :: proc(cpu: ^CPU, bus: ^mmu.MMU, cc: CC) -> int {
 	return 20
 }
 
-reti :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
+reti :: proc(cpu: ^CPU, bus: ^memory.Bus) -> int {
 	cpu.ime = true
 
 	val := stack_pop16(cpu, bus)
@@ -273,13 +272,13 @@ reti :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
 	return 16
 }
 
-push_rr2 :: proc(cpu: ^CPU, bus: ^mmu.MMU, reg: RR2) -> int {
+push_rr2 :: proc(cpu: ^CPU, bus: ^memory.Bus, reg: RR2) -> int {
 	val := read_rr2(cpu, reg)
 	stack_push16(cpu, bus, val)
 	return 16
 }
 
-pop_rr2 :: proc(cpu: ^CPU, bus: ^mmu.MMU, reg: RR2) -> int {
+pop_rr2 :: proc(cpu: ^CPU, bus: ^memory.Bus, reg: RR2) -> int {
 	val := stack_pop16(cpu, bus)
 	write_rr2(cpu, reg, val)
 	return 12
@@ -300,13 +299,13 @@ jp_hl :: proc(cpu: ^CPU) -> int {
 	return 4
 }
 
-jp_nn :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
+jp_nn :: proc(cpu: ^CPU, bus: ^memory.Bus) -> int {
 	val := fetch16(cpu, bus)
 	cpu.pc = val
 	return 16
 }
 
-jp_cc_nn :: proc(cpu: ^CPU, bus: ^mmu.MMU, cc: CC) -> int {
+jp_cc_nn :: proc(cpu: ^CPU, bus: ^memory.Bus, cc: CC) -> int {
 	val := fetch16(cpu, bus)
 	if !test_cc(cpu, cc) do return 12
 	cpu.pc = val
@@ -318,48 +317,48 @@ ld_sp_hl :: proc(cpu: ^CPU) -> int {
 	return 8
 }
 
-ldh_a_c :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
-	val := mmu.read(bus, 0xff00 + u16(cpu.c))
+ldh_a_c :: proc(cpu: ^CPU, bus: ^memory.Bus) -> int {
+	val := memory.read(bus, 0xff00 + u16(cpu.c))
 	cpu.a = val
 	return 8
 }
 
-ldh_c_a :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
-	mmu.write(bus, 0xff00 + u16(cpu.c), cpu.a)
+ldh_c_a :: proc(cpu: ^CPU, bus: ^memory.Bus) -> int {
+	memory.write(bus, 0xff00 + u16(cpu.c), cpu.a)
 	return 8
 }
 
-ldh_nn_a :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
+ldh_nn_a :: proc(cpu: ^CPU, bus: ^memory.Bus) -> int {
 	addr := 0xFF00 + u16(fetch8(cpu, bus))
-	mmu.write(bus, addr, cpu.a)
+	memory.write(bus, addr, cpu.a)
 	return 12
 }
 
-ldh_a_nn :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
+ldh_a_nn :: proc(cpu: ^CPU, bus: ^memory.Bus) -> int {
 	addr := 0xFF00 + u16(fetch8(cpu, bus))
-	cpu.a = mmu.read(bus, addr)
+	cpu.a = memory.read(bus, addr)
 	return 12
 }
 
-ld_hl_sp_d :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
+ld_hl_sp_d :: proc(cpu: ^CPU, bus: ^memory.Bus) -> int {
 	cpu.hl = add_sp_offset(cpu, fetch8(cpu, bus))
 	return 12
 }
 
-ld_a_nn :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
+ld_a_nn :: proc(cpu: ^CPU, bus: ^memory.Bus) -> int {
 	addr := fetch16(cpu, bus)
-	cpu.a = mmu.read(bus, addr)
+	cpu.a = memory.read(bus, addr)
 
 	return 16
 }
 
-ld_nn_a :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
+ld_nn_a :: proc(cpu: ^CPU, bus: ^memory.Bus) -> int {
 	addr := fetch16(cpu, bus)
-	mmu.write(bus, addr, cpu.a)
+	memory.write(bus, addr, cpu.a)
 
 	return 16
 }
-call_nn :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
+call_nn :: proc(cpu: ^CPU, bus: ^memory.Bus) -> int {
 	addr := fetch16(cpu, bus)
 	stack_push16(cpu, bus, cpu.pc)
 	cpu.pc = addr
@@ -367,7 +366,7 @@ call_nn :: proc(cpu: ^CPU, bus: ^mmu.MMU) -> int {
 	return 24
 }
 
-call_cc :: proc(cpu: ^CPU, bus: ^mmu.MMU, cc: CC) -> int {
+call_cc :: proc(cpu: ^CPU, bus: ^memory.Bus, cc: CC) -> int {
 	addr := fetch16(cpu, bus)
 	if !test_cc(cpu, cc) do return 12
 	stack_push16(cpu, bus, cpu.pc)
@@ -377,7 +376,7 @@ call_cc :: proc(cpu: ^CPU, bus: ^mmu.MMU, cc: CC) -> int {
 }
 
 
-rst :: proc(cpu: ^CPU, bus: ^mmu.MMU, vec: u16) -> int {
+rst :: proc(cpu: ^CPU, bus: ^memory.Bus, vec: u16) -> int {
 	stack_push16(cpu, bus, cpu.pc)
 	cpu.pc = vec
 	return 16

@@ -1,7 +1,7 @@
 #+test
-package cpu
+package processor
 
-import "dmg:mmu"
+import "dmg:memory"
 
 import "core:testing"
 
@@ -31,7 +31,7 @@ test_cpu_register_layout :: proc(t: ^testing.T) {
 @(test)
 test_jr_as_nop :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0x18 // jr
 	bus.rom[1] = transmute(u8)i8(-2) // d
 
@@ -43,7 +43,7 @@ test_jr_as_nop :: proc(t: ^testing.T) {
 @(test)
 test_add_half_carry :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0x80
 	cpu.af = 0xFF0
 	cpu.b = 0x01
@@ -59,7 +59,7 @@ test_add_half_carry :: proc(t: ^testing.T) {
 @(test)
 test_adc_wrap :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0x88
 	cpu.af = 0xFF10
 	cpu.b = 0x00
@@ -75,7 +75,7 @@ test_adc_wrap :: proc(t: ^testing.T) {
 @(test)
 test_sub_half_borrow :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0x90
 	cpu.af = 0x1000
 	cpu.b = 0x01
@@ -91,7 +91,7 @@ test_sub_half_borrow :: proc(t: ^testing.T) {
 @(test)
 test_sbc_full_borrow :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0x98
 	cpu.af = 0x10
 	cpu.b = 0xFF
@@ -107,7 +107,7 @@ test_sbc_full_borrow :: proc(t: ^testing.T) {
 @(test)
 test_and_zero :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xA0
 	cpu.af = 0xF050
 	cpu.b = 0x0F
@@ -123,7 +123,7 @@ test_and_zero :: proc(t: ^testing.T) {
 @(test)
 test_xor_equal :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xA8
 	cpu.af = 0x4270
 	cpu.b = 0x42
@@ -139,7 +139,7 @@ test_xor_equal :: proc(t: ^testing.T) {
 @(test)
 test_or_clears_flags :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xB0
 	cpu.af = 0x80F0
 	cpu.b = 0x01
@@ -155,7 +155,7 @@ test_or_clears_flags :: proc(t: ^testing.T) {
 @(test)
 test_cp_preserves_a :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xB8
 	cpu.af = 0x1000
 	cpu.b = 0x21
@@ -171,7 +171,7 @@ test_cp_preserves_a :: proc(t: ^testing.T) {
 @(test)
 test_immediate_and_indirect_alu :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xC6
 	bus.rom[1] = 0x01
 	bus.rom[2] = 0x86
@@ -196,7 +196,7 @@ test_immediate_and_indirect_alu :: proc(t: ^testing.T) {
 @(test)
 test_inc_dec_preserve_carry :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0x04
 	bus.rom[1] = 0x05
 	cpu.b = 0xFF
@@ -220,7 +220,7 @@ test_inc_dec_preserve_carry :: proc(t: ^testing.T) {
 @(test)
 test_rotate_through_carry :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0x07
 	bus.rom[1] = 0x1F
 	cpu.af = 0x80F0
@@ -241,7 +241,7 @@ test_rotate_through_carry :: proc(t: ^testing.T) {
 @(test)
 test_carry_toggle :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0x37
 	bus.rom[1] = 0x3F
 	bus.rom[2] = 0x3F
@@ -269,7 +269,7 @@ test_carry_toggle :: proc(t: ^testing.T) {
 @(test)
 test_signed_sp_offsets :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xE8
 	bus.rom[1] = 0xFF
 	bus.rom[2] = 0xF8
@@ -296,7 +296,7 @@ test_signed_sp_offsets :: proc(t: ^testing.T) {
 @(test)
 test_add_hl_preserves_zero :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0x09
 	cpu.hl = 0xFFF
 	cpu.bc = 0x01
@@ -313,7 +313,7 @@ test_add_hl_preserves_zero :: proc(t: ^testing.T) {
 @(test)
 test_little_endian_load :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0x21
 	bus.rom[1] = 0x34
 	bus.rom[2] = 0x12
@@ -328,7 +328,7 @@ test_little_endian_load :: proc(t: ^testing.T) {
 @(test)
 test_jr_not_taken :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0x20
 	bus.rom[1] = 0xFE
 	cpu.af = 0x80
@@ -343,7 +343,7 @@ test_jr_not_taken :: proc(t: ^testing.T) {
 @(test)
 test_jp_taken :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xDA
 	bus.rom[1] = 0x34
 	bus.rom[2] = 0x12
@@ -359,7 +359,7 @@ test_jp_taken :: proc(t: ^testing.T) {
 @(test)
 test_jp_not_taken :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xCA
 	bus.rom[1] = 0x34
 	bus.rom[2] = 0x12
@@ -373,7 +373,7 @@ test_jp_not_taken :: proc(t: ^testing.T) {
 @(test)
 test_call_not_taken :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xC4
 	bus.rom[1] = 0x34
 	bus.rom[2] = 0x12
@@ -392,7 +392,7 @@ test_call_not_taken :: proc(t: ^testing.T) {
 @(test)
 test_ret_c_taken :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xD8
 	cpu.sp = 0xC000
 	bus.wram[0] = 0x34
@@ -409,7 +409,7 @@ test_ret_c_taken :: proc(t: ^testing.T) {
 @(test)
 test_ret_z_not_taken :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xC8
 	cpu.sp = 0xC000
 
@@ -423,7 +423,7 @@ test_ret_z_not_taken :: proc(t: ^testing.T) {
 @(test)
 test_pop_af_masks_flags :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xF1
 	cpu.sp = 0xC000
 	bus.wram[0] = 0xFF
@@ -440,7 +440,7 @@ test_pop_af_masks_flags :: proc(t: ^testing.T) {
 @(test)
 test_ldh_read :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xF0
 	bus.rom[1] = 0x85
 	bus.hram[5] = 0x5A
@@ -455,7 +455,7 @@ test_ldh_read :: proc(t: ^testing.T) {
 @(test)
 test_ldh_write :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xE0
 	bus.rom[1] = 0x85
 	cpu.a = 0x5A
@@ -470,7 +470,7 @@ test_ldh_write :: proc(t: ^testing.T) {
 @(test)
 test_indirect_post_update :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0x22
 	bus.rom[1] = 0x3A
 	cpu.hl = 0xC000
@@ -495,7 +495,7 @@ test_indirect_post_update :: proc(t: ^testing.T) {
 @(test)
 test_absolute_store_load :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xEA
 	bus.rom[1] = 0x34
 	bus.rom[2] = 0xC1
@@ -527,7 +527,7 @@ test_absolute_store_load :: proc(t: ^testing.T) {
 @(test)
 test_push_af_keeps_accumulator :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xF5
 	cpu.sp = 0xFFFE
 	cpu.af = 0x42B0
@@ -544,7 +544,7 @@ test_push_af_keeps_accumulator :: proc(t: ^testing.T) {
 @(test)
 test_call_and_return :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xCD
 	bus.rom[1] = 0x05
 	bus.rom[2] = 0x00
@@ -571,7 +571,7 @@ test_call_and_return :: proc(t: ^testing.T) {
 @(test)
 test_call_z_taken :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xCC
 	bus.rom[1] = 0x34
 	bus.rom[2] = 0x12
@@ -590,7 +590,7 @@ test_call_z_taken :: proc(t: ^testing.T) {
 @(test)
 test_daa_add :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0x27
 	cpu.af = 0x9A00
 
@@ -604,7 +604,7 @@ test_daa_add :: proc(t: ^testing.T) {
 @(test)
 test_daa_sub :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0x27
 	cpu.af = 0xF60
 
@@ -618,7 +618,7 @@ test_daa_sub :: proc(t: ^testing.T) {
 @(test)
 test_ei_delay :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xFB
 	bus.rom[1] = 0x00
 
@@ -638,7 +638,7 @@ test_ei_delay :: proc(t: ^testing.T) {
 @(test)
 test_halt_idle :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0x76
 	bus.rom[1] = 0x04
 
@@ -659,7 +659,7 @@ test_halt_idle :: proc(t: ^testing.T) {
 @(test)
 test_rst_38 :: proc(t: ^testing.T) {
 	cpu: CPU
-	bus: mmu.MMU
+	bus: memory.Bus
 	bus.rom[0] = 0xFF
 	cpu.sp = 0xC002
 

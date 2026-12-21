@@ -1,4 +1,4 @@
-package cpu
+package processor
 
 ALU_Op :: enum u8 {
 	ADD,

@@ -1,4 +1,4 @@
-package cpu
+package processor
 
 Error :: enum {
 	None,
@@ -41,5 +41,14 @@ CPU :: struct {
 	sp:       u16,
 	pc:       u16,
 	error:    Error,
+}
+
+init :: proc(cpu: ^CPU) {
+	cpu.af = 0x01B0
+	cpu.bc = 0x0013
+	cpu.de = 0x00D8
+	cpu.hl = 0x014D
+	cpu.sp = 0xFFFF
+	cpu.pc = 0x0100
 }
 

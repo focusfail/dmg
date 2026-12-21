@@ -1,8 +1,8 @@
-package cpu
+package processor
 
-import "dmg:mmu"
+import "dmg:memory"
 
-decode :: proc(cpu: ^CPU, bus: ^mmu.MMU, op: u8) -> int {
+decode :: proc(cpu: ^CPU, bus: ^memory.Bus, op: u8) -> int {
 	x := op >> 6
 	y := (op >> 3) & 7
 	z := op & 7
@@ -97,6 +97,17 @@ decode :: proc(cpu: ^CPU, bus: ^mmu.MMU, op: u8) -> int {
 			} // switch y
 		case 3:
 			if y == 0 do return jp_nn(cpu, bus)
+			if y == 1 {
+				cb := fetch8(cpu, bus)
+				cbx := cb >> 6
+				cby := (cb >> 3) & 7
+				cbz := cb & 7
+
+				if cbx == 0 do return rot(cpu, bus, ROT(cby), R(cbz))
+				if cbx == 1 do return bit(cpu, bus, cby, R(cbz))
+				if cbx == 2 do return set(cpu, bus, cby, R(cbz))
+				if cbx == 3 do return res(cpu, bus, cby, R(cbz))
+			}
 			if y == 6 do return di(cpu)
 			if y == 7 do return ei(cpu)
 		case 4:

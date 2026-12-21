@@ -1,6 +1,6 @@
-package cpu
+package processor
 
-import "dmg:mmu"
+import "dmg:memory"
 
 CC :: enum u8 {
 	NZ,
@@ -41,7 +41,7 @@ RR_Indirect :: enum u8 {
 	HLD,
 }
 
-read_r :: proc(cpu: ^CPU, bus: ^mmu.MMU, reg: R) -> u8 {
+read_r :: proc(cpu: ^CPU, bus: ^memory.Bus, reg: R) -> u8 {
 	switch reg {
 	case .B:
 		return cpu.b
@@ -56,7 +56,7 @@ read_r :: proc(cpu: ^CPU, bus: ^mmu.MMU, reg: R) -> u8 {
 	case .L:
 		return cpu.l
 	case .HL:
-		return mmu.read(bus, cpu.hl)
+		return memory.read(bus, cpu.hl)
 	case .A:
 		return cpu.a
 	}
@@ -64,7 +64,7 @@ read_r :: proc(cpu: ^CPU, bus: ^mmu.MMU, reg: R) -> u8 {
 	unreachable()
 }
 
-write_r :: proc(cpu: ^CPU, bus: ^mmu.MMU, reg: R, val: u8) {
+write_r :: proc(cpu: ^CPU, bus: ^memory.Bus, reg: R, val: u8) {
 	switch reg {
 	case .B:
 		cpu.b = val
@@ -79,7 +79,7 @@ write_r :: proc(cpu: ^CPU, bus: ^mmu.MMU, reg: R, val: u8) {
 	case .L:
 		cpu.l = val
 	case .HL:
-		mmu.write(bus, cpu.hl, val)
+		memory.write(bus, cpu.hl, val)
 	case .A:
 		cpu.a = val
 	}
