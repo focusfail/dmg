@@ -2,6 +2,7 @@ package processor
 
 import "dmg:memory"
 
+// Condition table
 CC :: enum u8 {
 	NZ,
 	Z,
@@ -9,6 +10,7 @@ CC :: enum u8 {
 	C,
 }
 
+// 8bit register table
 R :: enum u8 {
 	B,
 	C,
@@ -20,6 +22,7 @@ R :: enum u8 {
 	A,
 }
 
+// 16bit register table
 RR :: enum u8 {
 	BC,
 	DE,
@@ -27,6 +30,7 @@ RR :: enum u8 {
 	SP,
 }
 
+// 16bit register table
 RR2 :: enum u8 {
 	BC,
 	DE,
