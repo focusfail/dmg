@@ -11,11 +11,12 @@ Type :: enum u8 {
 	MBC2_Battery,
 	ROM_RAM,
 	ROM_RAM_Battery,
+	// TODO: more types...
 }
 
 Header :: struct {
 	title:        string,
-	manufacturer: u8,
+	manufacturer: string,
 	licensee:     u8,
 	type:         Type,
 	rom_size:     u32,
@@ -28,16 +29,36 @@ Cartridge :: struct {
 	hdr: Header,
 }
 
-load :: proc(filename: string) -> Cartridge {
+@(private = "file")
+ram_sizes := []u32{0, 0, 8 * 1024, 32 * 1024, 128 * 1024, 64 * 1024}
+
+@(private = "file")
+parse_header :: proc(data: []u8) -> (hdr: Header) {
+	hdr.title = string(data[0x0134:0x0143])
+	hdr.manufacturer = string(data[0x013f:0x0142])
+	hdr.licensee = data[0x0144]
+	hdr.type = Type(data[0x0147])
+	hdr.rom_size = 32768 * (1 << data[0x0147])
+	hdr.ram_size = ram_sizes[data[0x0148]]
+	return hdr
+}
+
+load :: proc(filename: string) -> (Cartridge, bool) {
 	cart: Cartridge
 
 	data, err := os.read_entire_file(filename, context.allocator)
-	if err != nil {
-
+	if err == nil {
+		cart.rom = data
+		cart.hdr = parse_header(cart.rom)
+		cart.ram = make([]u8, cart.hdr.ram_size) if cart.hdr.ram_size > 0 else nil
+		return {}, true
 	}
 
-	return cart
+	return {}, false
 }
 
-unload :: proc()
+unload :: proc(cart: ^Cartridge) {
+	delete(cart.rom)
+	delete(cart.ram)
+}
 
